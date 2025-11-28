@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LabelHub – Instant Shipping Labels</title>
+  <script src="https://js.stripe.com/v3/"></script>
+  <style>
+    body{font-family:'Segoe UI',sans-serif;background:#f8fafc;margin:0;padding:20px;color:#1e293b;}
+    .container{max-width:1000px;margin:0 auto;background:white;padding:35px;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,0.08);}
+    h1{text-align:center;color:#1e40af;font-size:2.5em;margin:0;}
+    .tagline{text-align:center;color:#475569;margin:10px 0 40px;font-size:1.2em;}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:30px;}
+    @media(max-width:768px){.form-grid{grid-template-columns:1fr;}}
+    .section{background:#f1f5f9;padding:28px;border-radius:12px;border:1px solid #e2e8f0;}
+    h2{margin:0 0 20px;color:#1e40af;font-size:1.5em;border-bottom:3px solid #bfdbfe;padding-bottom:8px;}
+    label{display:block;margin:16px 0 7px;font-weight:600;color:#374151;}
+    input,select,textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font-size:1em;box-sizing:border-box;}
+    textarea{height:80px;resize:vertical;}
+    .row{display:grid;grid-template-columns:2fr 1fr;gap:15px;}
+    .price-box{margin:35px 0;padding:30px;background:linear-gradient(135deg,#dbeafe,#c7d2fe);border-radius:16px;text-align:center;font-size:2em;font-weight:bold;color:#1e40af;border:4px solid #93c5fd;}
+    button{background:#635bff;color:white;padding:20px;font-size:1.5em;border:none;border-radius:12px;cursor:pointer;width:100%;font-weight:bold;}
+    button:hover{background:#4c46c7;}
+    button:disabled{background:#9ca3af;cursor:not-allowed;}
+    .success{display:none;text-align:center;background:#10b981;color:white;padding:60px;border-radius:16px;margin-top:30px;font-size:2em;font-weight:bold;}
+    .error{display:none;background:#ef4444;color:white;padding:20px;border-radius:8px;margin:10px 0;text-align:center;}
+    .hidden{display:none;}
+  </style>
+</head>
+<body>
+
+  <div class="container" id="formContainer">
+    <h1>LabelHub</h1>
+    <p class="tagline">Instant shipping labels – pay securely with card</p>
+
+    <div class="form-grid">
+      <!-- SHIPPER -->
+      <div class="section">
+        <h2>Shipper (From)</h2>
+        <label>Name *</label><input type="text" id="from_name" value="John Doe" required>
+        <label>Email *</label><input type="email" id="from_email" value="john@example.com" required>
+        <label>Company (optional)</label><input type="text" id="from_company">
+        <label>Address Line 1 *</label><input type="text" id="from_address" value="123 Main St" required>
+        <label>Address Line 2</label><input type="text" id="from_address2">
+        <label>City *</label><input type="text" id="from_city" value="Los Angeles" required>
+        <div class="row">
+          <div><label>State *</label><input type="text" id="from_state" value="CA" required></div>
+          <div><label>ZIP *</label><input type="text" id="from_zip" value="90001" required></div>
+        </div>
+        <label>Country *</label><select id="from_country" required></select>
+      </div>
+
+      <!-- RECEIVER -->
+      <div class="section">
+        <h2>Receiver (To)</h2>
+        <label>Name *</label><input type="text" id="to_name" required>
+        <label>Email *</label><input type="email" id="to_email" placeholder="jane@example.com" required>
+        <label>Company (optional)</label><input type="text" id="to_company">
+        <label>Address Line 1 *</label><input type="text" id="to_address" required>
+        <label>Address Line 2</label><input type="text" id="to_address2">
+        <label>City *</label><input type="text" id="to_city" required>
+        <div class="row">
+          <div><label>State</label><input type="text" id="to_state"></div>
+          <div><label>ZIP *</label><input type="text" id="to_zip" required></div>
+        </div>
+        <label>Country *</label><select id="to_country" required></select>
+      </div>
+    </div>
+
+    <div class="section" style="margin-top:30px;">
+      <h2>Package Details</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px;">
+        <div><label>Weight (lbs) *</label><input type="number" id="weight" value="3" min="0.1" step="0.1" required></div>
+        <div><label>Length (in)</label><input type="number" id="length" value="12"></div>
+        <div><label>Width (in)</label><input type="number" id="width" value="10"></div>
+        <div><label>Height (in)</label><input type="number" id="height" value="8"></div>
+      </div>
+      <label style="margin-top:20px;">Description of Contents *</label>
+      <textarea id="description" required>2 t-shirts, 1 phone case</textarea>
+      <label>Total Value (USD) *</label><input type="number" id="value" value="85.00" min="0.01" step="0.01" required>
+      <label style="display:flex;align-items:center;margin-top:20px;">
+        <input type="checkbox" id="ddp"> <span style="margin-left:8px;font-weight:600;">Prepay Duties & Taxes (DDP) – +5% of value</span>
+      </label>
+    </div>
+
+    <div class="price-box">
+      <div style="font-size:0.6em;margin-bottom:10px;color:#1e40af;" id="breakdown">Shipping: $12.99</div>
+      Total: $<span id="price">12.99</span>
+    </div>
+
+    <button id="payButton">Pay with Card – $<span id="price2">12.99</span></button>
+    <div id="errorMessage" class="error"></div>
+  </div>
+
+  <!-- SUCCESS -->
+  <div class="success" id="successMessage">
+    Payment Successful!<br><br>
+    Thank you for your order!<br>
+    Order ID: <strong>#LH<span id="orderId"></span></strong><br><br>
+    Your shipping label will be emailed to both addresses within minutes.
+  </div>
+
+<script>
+// YOUR LIVE KEYS (already inserted)
+const stripe = Stripe('pk_live_51SY72UKrY3GhMO4du1TNZcgbHlKXrCn0W2HHupSzFGmK45NOgV9XEnNzfKU3Va9hknAbdxpEBFjWF8VhFyyx2VA4007tJwsTfn');
+const YOUR_EMAIL = "onigiri321@protonmail.com";
+
+// REPLACE THIS WITH YOUR VERCEL BACKEND URL (after step 2)
+const BACKEND_URL = "https://labelhub-stripe.vercel.app/";
+
+// Countries
+const countries = ["United States","Canada","United Kingdom","Australia","Japan","Albania","Andorra","Armenia","Austria","Azerbaijan","Belarus","Belgium","Bosnia and Herzegovina","Bulgaria","Croatia","Cyprus","Czech Republic","Denmark","Estonia","Finland","France","Georgia","Germany","Greece","Hungary","Iceland","Ireland","Italy","Kosovo","Latvia","Liechtenstein","Lithuania","Luxembourg","Malta","Moldova","Monaco","Montenegro","Netherlands","North Macedonia","Norway","Poland","Portugal","Romania","Russia","San Marino","Serbia","Slovakia","Slovenia","Spain","Sweden","Switzerland","Turkey","Ukraine","Vatican City"];
+countries.sort();
+['from_country','to_country'].forEach(id => {
+  const s = document.getElementById(id);
+  countries.forEach(c => s.add(new Option(c, c, false, c === "United States")));
+});
+
+// Price calculation
+function calculatePrice() {
+  const w = parseFloat(document.getElementById('weight').value) || 0;
+  const v = parseFloat(document.getElementById('value').value) || 0;
+  const ddp = document.getElementById('ddp').checked;
+  let cost = 12.99;
+  if (w > 5) cost += (w - 5) * 1.59;
+  if (ddp) cost += v * 0.05;
+  cost = Math.round(cost * 100) / 100;
+  document.getElementById('price').textContent = cost.toFixed(2);
+  document.getElementById('price2').textContent = cost.toFixed(2);
+  let breakdown = `Shipping: $${(12.99 + Math.max(0, (w - 5)) * 1.59).toFixed(2)}`;
+  if (ddp && v > 0) breakdown += ` + Duties: $${(v * 0.05).toFixed(2)}`;
+  document.getElementById('breakdown').textContent = breakdown;
+}
+document.querySelectorAll('input, textarea, #ddp').forEach(el => el.addEventListener('input', calculatePrice));
+calculatePrice();
+
+// PAYMENT - Calls your Vercel backend
+const payButton = document.getElementById('payButton');
+payButton.addEventListener('click', async () => {
+  const errorEl = document.getElementById('errorMessage');
+  errorEl.style.display = 'none';
+  payButton.disabled = true;
+  payButton.textContent = 'Creating secure payment...';
+
+  // Validate form
+  const requiredFields = ['from_name', 'from_email', 'from_address', 'from_city', 'from_state', 'from_zip', 'to_name', 'to_email', 'to_address', 'to_city', 'to_zip', 'weight', 'description', 'value'];
+  for (let field of requiredFields) {
+    if (!document.getElementById(field).value.trim()) {
+      errorEl.textContent = 'Please fill all required fields.';
+      errorEl.style.display = 'block';
+      payButton.disabled = false;
+      payButton.innerHTML = 'Pay with Card – $<span id="price2">' + document.getElementById('price').textContent + '</span>';
+      return;
+    }
+  }
+
+  try {
+    const total = parseFloat(document.getElementById('price').textContent);
+    const amountCents = Math.round(total * 100);
+    const orderId = 'LH' + Math.random().toString(36).substr(2, 9).toUpperCase();
+
+    // Send to your Vercel backend
+    const response = await fetch(BACKEND_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        amount: amountCents,
+        orderId: orderId,
+        customerEmail: document.getElementById('from_email').value,
+        metadata: {
+          from_name: document.getElementById('from_name').value,
+          from_email: document.getElementById('from_email').value,
+          from_company: document.getElementById('from_company').value || '',
+          from_address: document.getElementById('from_address').value,
+          from_address2: document.getElementById('from_address2').value || '',
+          from_city: document.getElementById('from_city').value,
+          from_state: document.getElementById('from_state').value,
+          from_zip: document.getElementById('from_zip').value,
+          from_country: document.getElementById('from_country').value,
+          to_name: document.getElementById('to_name').value,
+          to_email: document.getElementById('to_email').value,
+          to_company: document.getElementById('to_company').value || '',
+          to_address: document.getElementById('to_address').value,
+          to_address2: document.getElementById('to_address2').value || '',
+          to_city: document.getElementById('to_city').value,
+          to_state: document.getElementById('to_state').value || '',
+          to_zip: document.getElementById('to_zip').value,
+          to_country: document.getElementById('to_country').value,
+          weight_lbs: document.getElementById('weight').value,
+          length_in: document.getElementById('length').value || '',
+          width_in: document.getElementById('width').value || '',
+          height_in: document.getElementById('height').value || '',
+          contents_description: document.getElementById('description').value,
+          declared_value_usd: document.getElementById('value').value,
+          prepaid_ddp: document.getElementById('ddp').checked ? 'Yes' : 'No'
+        }
+      })
+    });
+
+    const data = await response.json();
+    if (data.sessionId) {
+      stripe.redirectToCheckout({ sessionId: data.sessionId });
+    } else {
+      throw new Error(data.error || 'Failed to create payment session');
+    }
+  } catch (error) {
+    console.error('Error:', error);
+    errorEl.textContent = `Payment failed: ${error.message}. Please try again.`;
+    errorEl.style.display = 'block';
+    payButton.disabled = false;
+    payButton.innerHTML = 'Pay with Card – $<span id="price2">' + document.getElementById('price').textContent + '</span>';
+  }
+});
+
+// SUCCESS HANDLING
+const urlParams = new URLSearchParams(window.location.search);
+if (urlParams.get('success') === 'true') {
+  const orderId = urlParams.get('orderId');
+  document.getElementById('formContainer').classList.add('hidden');
+  document.getElementById('orderId').textContent = orderId;
+  document.getElementById('successMessage').style.display = 'block';
+
+  // Email you the full details
+  fetch('https://formsubmit.co/ajax/' + YOUR_EMAIL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      _subject: `PAID LabelHub Order #${orderId} – $${document.getElementById('price')?.textContent || '12.99'}`,
+      message: 'New paid order received! Check Stripe dashboard for full details.'
+    })
+  });
+}
+</script>
+</body>
+</html>
